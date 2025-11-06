@@ -14,6 +14,8 @@ interface AnalysisCondition {
 interface DetectedCondition {
   name_en: string
   name_ur: string
+  severity: "Mild" | "Moderate" | "High"
+  healthRisk: "Minor (cosmetic concern)" | "Moderate (needs attention)" | "Significant (see doctor if severe)"
 }
 
 interface HomeRemedy {
@@ -39,6 +41,10 @@ interface AnalysisResponse {
   recommendedProducts: string[]
   tips_en?: string
   tips_ur?: string
+  personalized_advice_en?: string
+  personalized_advice_ur?: string
+  urgentRemedy_en?: string
+  urgentRemedy_ur?: string
 }
 
 export async function POST(request: Request) {
@@ -75,8 +81,12 @@ Return ONLY a valid JSON object (no markdown):
   "message_ur": "اردو میں مختصر سلام",
   "detectedCondition": {
     "name_en": "Severe Lip Chapping - Xerosis",
-    "name_ur": "شدید ہونٹوں کا پھٹنا - ژیروسس"
+    "name_ur": "شدید ہونٹوں کا پھٹنا - ژیروسس",
+    "severity": "High",
+    "healthRisk": "Minor (cosmetic concern)" OR "Moderate (needs attention)" OR "Significant (see doctor if severe)"
   },
+  "personalized_advice_en": "Based on your skin analysis, you have... This is typically caused by... Here's what you should do...",
+  "personalized_advice_ur": "آپ کے جلد کے تجزیے کی بنیاد پر آپ کے پاس ہے... یہ عام طور پر سبب سے ہوتا ہے... یہاں وہ ہے جو آپ کو کرنا چاہیے...",
   "conditions": [
     {"name": "lip_dryness", "severity": "High", "confidence": 95},
     {"name": "lip_chapping", "severity": "High", "confidence": 90}
@@ -87,6 +97,8 @@ Return ONLY a valid JSON object (no markdown):
   "prevention_ur": ["ہر 2 گھنٹے میں SPF 30+ والا لب بام", "روزانہ 8-10 گلاس پانی", "ہونٹوں کو چاٹنے سے بچیں", "خشک موسم میں ہیومیڈیفائر"],
   "key_precautions_en": ["DO NOT lick your lips - worsens dryness", "Avoid hot water/steam on lips", "Stay away from harsh lip products with alcohol", "Do NOT ignore persistent cracking - see dermatologist if no improvement in 2 weeks"],
   "key_precautions_ur": ["ہونٹوں کو چاٹنے سے گریز کریں - خشکی بڑھاتا ہے", "گرم پانی/بھاپ سے بچیں", "الکحل والی خسرہ مصنوعات سے دور رہیں", "اگر 2 ہفتے میں بہتری نہیں تو ڈاکٹر سے ملیں"],
+  "urgentRemedy_en": "For immediate relief (24-48 hours): Apply honey mixed with ghee before bed and leave overnight",
+  "urgentRemedy_ur": "فوری سہولت کے لیے (24-48 گھنٹے): سوتے وقت شہد کو گھی کے ساتھ لگائیں اور رات بھر چھوڑیں",
   "homeRemedies": [
     {
       "name": "Honey & Ghee Mask",

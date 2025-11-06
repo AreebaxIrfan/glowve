@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useRef, useState } from "react"
+import { useRef, useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Upload, Camera } from "lucide-react"
 
@@ -10,7 +10,22 @@ export default function ImageUpload({ onImageUpload }: { onImageUpload: (data: s
   const fileInputRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
   const [useCamera, setUseCamera] = useState(false)
+  const [cameraError, setCameraError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (videoRef.current && useCamera) {
+      const handleLoadedMetadata = () => {
+        console.log("[v0] Video loaded - dimensions:", videoRef.current?.videoWidth, "x", videoRef.current?.videoHeight)
+      }
+
+      videoRef.current.addEventListener("loadedmetadata", handleLoadedMetadata)
+      return () => {
+        videoRef.current?.removeEventListener("loadedmetadata", handleLoadedMetadata)
+      }
+    }
+  }, [useCamera])
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -25,31 +40,72 @@ export default function ImageUpload({ onImageUpload }: { onImageUpload: (data: s
 
   const startCamera = async () => {
     try {
+      setCameraError(null)
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user" },
+        video: {
+          facingMode: "user",
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
       })
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream
+        streamRef.current = stream
         setUseCamera(true)
       }
     } catch (err) {
-      console.error("Camera access denied:", err)
+      console.error("[v0] Camera error:", err)
+      let errorMsg = "Unable to access camera. Please check permissions."
+      if (err instanceof DOMException) {
+        if (err.name === "NotAllowedError") {
+          errorMsg = "Camera permission denied. Please enable camera access in settings."
+        } else if (err.name === "NotFoundError") {
+          errorMsg = "No camera found on this device."
+        }
+      }
+      setCameraError(errorMsg)
     }
   }
 
-  const capturePhoto = () => {
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop())
+      streamRef.current = null
+    }
+    setUseCamera(false)
+    setCameraError(null)
+  }
+
+  const capturePhoto = async () => {
     if (videoRef.current && canvasRef.current) {
-      const ctx = canvasRef.current.getContext("2d")
-      if (ctx) {
+      try {
+        if (videoRef.current.videoWidth === 0 || videoRef.current.videoHeight === 0) {
+          setCameraError("Waiting for camera to initialize. Please try again in a moment.")
+          return
+        }
+
+        const ctx = canvasRef.current.getContext("2d")
+        if (!ctx) {
+          throw new Error("Could not get canvas context")
+        }
+
         canvasRef.current.width = videoRef.current.videoWidth
         canvasRef.current.height = videoRef.current.videoHeight
+
         ctx.drawImage(videoRef.current, 0, 0)
-        const imageData = canvasRef.current.toDataURL("image/jpeg")
+        const imageData = canvasRef.current.toDataURL("image/jpeg", 0.9)
 
-        const stream = videoRef.current.srcObject as MediaStream
-        stream.getTracks().forEach((track) => track.stop())
+        if (!imageData || imageData === "data:,") {
+          throw new Error("Failed to capture image from camera")
+        }
 
+        console.log("[v0] Photo captured successfully")
+        stopCamera()
         onImageUpload(imageData)
+      } catch (err) {
+        console.error("[v0] Capture error:", err)
+        setCameraError("Failed to capture photo. Please try again.")
       }
     }
   }
@@ -57,10 +113,17 @@ export default function ImageUpload({ onImageUpload }: { onImageUpload: (data: s
   if (useCamera) {
     return (
       <div className="w-full space-y-4">
-        <video ref={videoRef} autoPlay playsInline className="w-full rounded-lg bg-black" />
+        <div className="relative bg-black rounded-lg overflow-hidden">
+          <video ref={videoRef} autoPlay playsInline className="w-full aspect-video object-cover bg-black" />
+        </div>
         <canvas ref={canvasRef} className="hidden" />
+
+        {cameraError && (
+          <div className="p-3 bg-red-100 border border-red-300 rounded-lg text-sm text-red-800">{cameraError}</div>
+        )}
+
         <div className="flex gap-4">
-          <Button onClick={() => setUseCamera(false)} variant="outline" className="flex-1">
+          <Button onClick={stopCamera} variant="outline" className="flex-1 bg-transparent">
             Cancel
           </Button>
           <Button onClick={capturePhoto} className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground">

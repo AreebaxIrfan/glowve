@@ -15,6 +15,8 @@ import {
   AlertTriangle,
   Calendar,
   AlertCircle,
+  Zap,
+  Stethoscope,
 } from "lucide-react"
 
 export default function AnalysisResult({
@@ -50,46 +52,98 @@ export default function AnalysisResult({
           <LanguageToggle />
         </div>
 
+        {data.detectedCondition && (
+          <div className="bg-gradient-to-r from-primary/15 to-accent/15 p-6 mb-8 rounded-lg border-2 border-primary/40">
+            <div className="flex items-start gap-4">
+              <Stethoscope className="w-6 h-6 text-primary flex-shrink-0 mt-1" />
+              <div className="flex-1">
+                <h2 className="text-2xl font-bold text-foreground mb-2">
+                  {language === "ur" ? data.detectedCondition.name_ur : data.detectedCondition.name_en}
+                </h2>
+                <div className="flex flex-wrap gap-2 mb-3">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-primary/20 text-primary">
+                    Severity: {data.detectedCondition.severity || "Moderate"}
+                  </span>
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-accent/20 text-accent">
+                    {data.detectedCondition.healthRisk || "Beauty concern"}
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {isLipAnalysis ? "Primary lip condition detected" : "Primary skin condition detected"}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {data.personalized_advice_en && (
+          <div className="card-subtle p-6 mb-8 border-l-4 border-l-primary bg-primary/5">
+            <div className="flex items-start gap-3 mb-4">
+              <Lightbulb className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+              <h3 className="text-lg font-bold text-foreground">
+                {language === "ur" ? "ذاتی نصیحت" : "Personalized Advice"}
+              </h3>
+            </div>
+            <p className="text-foreground leading-relaxed text-base">
+              {language === "ur" ? data.personalized_advice_ur : data.personalized_advice_en}
+            </p>
+          </div>
+        )}
+
         {/* Greeting Card */}
-        <div className="card-subtle p-6 mb-8 border-l-4 border-l-primary">
+        <div className="card-subtle p-6 mb-8 border-l-4 border-l-accent">
           <p className="text-lg font-semibold text-foreground mb-2">
             {language === "ur" ? data.message_ur : data.message_en}
           </p>
           <p className="text-foreground mb-3">{language === "ur" ? data.tips_ur : data.tips_en}</p>
         </div>
 
-        {data.detectedCondition && (
-          <div className="bg-gradient-to-r from-primary/10 to-accent/10 p-6 mb-8 rounded-lg border border-primary/20">
-            <h2 className="text-xl font-bold text-foreground mb-2">
-              {language === "ur" ? data.detectedCondition.name_ur : data.detectedCondition.name_en}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {isLipAnalysis ? "Primary lip condition detected" : "Primary skin condition detected"}
-            </p>
-          </div>
-        )}
-
-        <h2 className="text-2xl font-bold text-foreground mb-4">{language === "ur" ? "تفصیلات" : "Analysis Scores"}</h2>
+        <h2 className="text-2xl font-bold text-foreground mb-6">
+          {language === "ur" ? "تفصیلی تجزیے کے سکور" : "Detailed Analysis Scores"}
+        </h2>
         <div className="grid md:grid-cols-2 gap-4 mb-12">
-          {data.conditions?.map((condition: any, i: number) => (
-            <div key={i} className="card-subtle p-6">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-bold text-lg text-foreground">{t(`condition.${condition.name}`)}</h3>
-                <span className="text-xs font-semibold bg-primary/10 text-primary px-2 py-1 rounded">
-                  {condition.severity}
-                </span>
-              </div>
-              <div className="space-y-2">
-                <div className="w-full bg-border rounded-full h-3">
-                  <div
-                    className="bg-gradient-to-r from-primary to-accent rounded-full h-3 transition-all"
-                    style={{ width: `${condition.confidence}%` }}
-                  />
+          {data.conditions?.map((condition: any, i: number) => {
+            const severityColor =
+              condition.severity === "High"
+                ? "bg-red-500/20 border-red-500/30"
+                : condition.severity === "Moderate"
+                  ? "bg-yellow-500/20 border-yellow-500/30"
+                  : "bg-green-500/20 border-green-500/30"
+
+            return (
+              <div key={i} className={`card-subtle p-6 border-2 ${severityColor}`}>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-bold text-lg text-foreground">{t(`condition.${condition.name}`)}</h3>
+                  <span
+                    className={`text-xs font-bold px-3 py-1 rounded-full ${
+                      condition.severity === "High"
+                        ? "bg-red-500/30 text-red-700"
+                        : condition.severity === "Moderate"
+                          ? "bg-yellow-500/30 text-yellow-700"
+                          : "bg-green-500/30 text-green-700"
+                    }`}
+                  >
+                    {condition.severity}
+                  </span>
                 </div>
-                <p className="text-sm font-semibold text-foreground">{condition.confidence}% Confidence</p>
+                <div className="space-y-2">
+                  <div className="w-full bg-border rounded-full h-3">
+                    <div
+                      className={`rounded-full h-3 transition-all ${
+                        condition.severity === "High"
+                          ? "bg-gradient-to-r from-red-500 to-orange-500"
+                          : condition.severity === "Moderate"
+                            ? "bg-gradient-to-r from-yellow-500 to-orange-500"
+                            : "bg-gradient-to-r from-green-500 to-emerald-500"
+                      }`}
+                      style={{ width: `${condition.confidence}%` }}
+                    />
+                  </div>
+                  <p className="text-sm font-bold text-foreground">{condition.confidence}% Confidence</p>
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
 
         {data.causes_en && (
@@ -239,6 +293,20 @@ export default function AnalysisResult({
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {data.urgentRemedy_en && (
+          <div className="bg-orange-50 border-2 border-orange-300 p-6 mb-8 rounded-lg">
+            <div className="flex items-center gap-2 mb-4">
+              <Zap className="w-6 h-6 text-orange-600 flex-shrink-0" />
+              <h2 className="text-lg font-bold text-orange-900">
+                {language === "ur" ? "فوری سہولت (24-48 گھنٹے)" : "Quick Fix for Immediate Relief (24-48 hrs)"}
+              </h2>
+            </div>
+            <p className="text-orange-900 font-medium">
+              {language === "ur" ? data.urgentRemedy_ur : data.urgentRemedy_en}
+            </p>
           </div>
         )}
 
