@@ -92,12 +92,34 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
   const signUpWithGoogle = async () => {
     try {
+      if (!auth) {
+        throw new Error(
+          "Firebase is not configured. Please add NEXT_PUBLIC_FIREBASE_* environment variables to Vercel.",
+        )
+      }
+
       const { GoogleAuthProvider, signInWithPopup } = await import("firebase/auth")
       const provider = new GoogleAuthProvider()
+
+      console.log("[v0] Attempting Google Sign-In...")
       await signInWithPopup(auth, provider)
-    } catch (error) {
-      console.error("Google Sign-In Error:", error)
-      throw error
+      console.log("[v0] Google Sign-In successful")
+    } catch (error: any) {
+      console.error("[v0] Google Sign-In Error:", error?.code, error?.message)
+
+      if (error?.code === "auth/configuration-not-found") {
+        throw new Error(
+          "Google Sign-In is not configured in Firebase. Enable it in Firebase Console → Authentication → Sign-in method → Google",
+        )
+      } else if (error?.code === "auth/invalid-api-key") {
+        throw new Error("Firebase API key is invalid. Please check your environment variables.")
+      } else if (error?.code === "auth/popup-blocked") {
+        throw new Error("Pop-up was blocked. Please allow pop-ups and try again.")
+      } else if (error?.code === "auth/popup-closed-by-user") {
+        throw new Error("Sign-in was cancelled.")
+      }
+
+      throw new Error(error?.message || "Sign-in failed. Please try again.")
     }
   }
 
