@@ -5,6 +5,7 @@ import { LanguageProvider } from "@/context/language-context"
 import Landing from "@/components/landing"
 import Onboarding from "@/components/onboarding"
 import AnalysisFlow from "@/components/analysis-flow"
+import Footer from "@/components/footer"
 
 export default function Home() {
   const [stage, setStage] = useState<"landing" | "onboarding" | "analysis">("landing")
@@ -14,6 +15,7 @@ export default function Home() {
       {stage === "landing" && <Landing onStart={() => setStage("onboarding")} />}
       {stage === "onboarding" && <Onboarding onComplete={() => setStage("analysis")} />}
       {stage === "analysis" && <AnalysisFlow />}
+      <Footer/>
     </LanguageProvider>
   )
 }
