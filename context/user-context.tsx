@@ -2,9 +2,10 @@
 
 import type React from "react"
 import { createContext, useContext, useState, useEffect } from "react"
-import { onAuthStateChanged, type User as FirebaseUser } from "firebase/auth"
-import { auth, db } from "@/lib/firebase"
+import { createUserWithEmailAndPassword, signOut, onAuthStateChanged, type User as FirebaseUser } from "firebase/auth"
 import { doc, getDoc, setDoc, updateDoc, Timestamp } from "firebase/firestore"
+import { auth, db } from "@/lib/firebase"
+import { GoogleAuthProvider, signInWithPopup } from "firebase/auth"
 
 export interface UserProfile {
   uid: string
@@ -24,6 +25,7 @@ interface UserContextType {
   profile: UserProfile | null
   loading: boolean
   scansRemaining: number
+  signUpWithEmail: (email: string, password: string, displayName: string) => Promise<void>
   signUpWithGoogle: () => Promise<void>
   logout: () => Promise<void>
   updateProfile: (data: Partial<UserProfile>) => Promise<void>
@@ -90,6 +92,43 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe()
   }, [])
 
+  const signUpWithEmail = async (email: string, password: string, displayName: string) => {
+    try {
+      if (!auth) {
+        throw new Error(
+          "Firebase is not configured. Please add NEXT_PUBLIC_FIREBASE_* environment variables to Vercel.",
+        )
+      }
+
+      console.log("[v0] Attempting Email Sign-Up...")
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password)
+      console.log("[v0] Email Sign-Up successful")
+      const newUserProfile: UserProfile = {
+        uid: userCredential.user.uid,
+        email: email,
+        displayName: displayName,
+        photoURL: undefined,
+        isPremium: false,
+        scansThisMonth: 0,
+        lastScanReset: Timestamp.now(),
+        createdAt: Timestamp.now(),
+        totalScans: 0,
+      }
+      await setDoc(doc(db, "users", userCredential.user.uid), newUserProfile)
+      setProfile(newUserProfile)
+    } catch (error: any) {
+      console.error("[v0] Email Sign-Up Error:", error?.code, error?.message)
+      if (error?.code === "auth/email-already-in-use") {
+        throw new Error("Email already registered. Please log in instead.")
+      } else if (error?.code === "auth/weak-password") {
+        throw new Error("Password is too weak. Use at least 6 characters.")
+      } else if (error?.code === "auth/invalid-email") {
+        throw new Error("Invalid email address.")
+      }
+      throw new Error(error?.message || "Sign-up failed. Please try again.")
+    }
+  }
+
   const signUpWithGoogle = async () => {
     try {
       if (!auth) {
@@ -98,10 +137,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         )
       }
 
-      const { GoogleAuthProvider, signInWithPopup } = await import("firebase/auth")
-      const provider = new GoogleAuthProvider()
-
       console.log("[v0] Attempting Google Sign-In...")
+      const provider = new GoogleAuthProvider()
       await signInWithPopup(auth, provider)
       console.log("[v0] Google Sign-In successful")
     } catch (error: any) {
@@ -109,10 +146,18 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
 
       if (error?.code === "auth/configuration-not-found") {
         throw new Error(
-          "Google Sign-In is not configured in Firebase. Enable it in Firebase Console → Authentication → Sign-in method → Google",
+          "Google Sign-In is not enabled in Firebase Console. Setup Instructions:\n\n" +
+            "1. Go to https://console.firebase.google.com/\n" +
+            "2. Select your project\n" +
+            "3. Click 'Authentication' in the left menu\n" +
+            "4. Go to 'Sign-in method' tab\n" +
+            "5. Click 'Google' and enable it\n" +
+            "6. Add your Support Email and select a Project Support Email\n" +
+            "7. Click 'Save'\n" +
+            "8. Return here and try again",
         )
       } else if (error?.code === "auth/invalid-api-key") {
-        throw new Error("Firebase API key is invalid. Please check your environment variables.")
+        throw new Error("Firebase API key is invalid. Please check your environment variables in Vercel.")
       } else if (error?.code === "auth/popup-blocked") {
         throw new Error("Pop-up was blocked. Please allow pop-ups and try again.")
       } else if (error?.code === "auth/popup-closed-by-user") {
@@ -124,9 +169,13 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   }
 
   const logout = async () => {
-    await auth.signOut()
-    setUser(null)
-    setProfile(null)
+    try {
+      await signOut(auth)
+      setUser(null)
+      setProfile(null)
+    } catch (error) {
+      console.error("[v0] Logout error:", error)
+    }
   }
 
   const updateProfile = async (data: Partial<UserProfile>) => {
@@ -158,6 +207,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         profile,
         loading,
         scansRemaining,
+        signUpWithEmail,
         signUpWithGoogle,
         logout,
         updateProfile,
