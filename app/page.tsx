@@ -54,6 +54,7 @@ function HomeContent() {
   )
 }
 
+
 export default function Home() {
   return (
     <LanguageProvider>
