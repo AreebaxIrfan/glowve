@@ -10,7 +10,11 @@ const _geistMono = Geist_Mono({ subsets: ["latin"] })
 export const metadata: Metadata = {
   title: "AI Skincare Analyzer - Pakistan",
   description: "Analyze your skin with AI and get personalized product recommendations from top local brands",
-  generator: "v0.app",
+  generator: "areeba irfan",
+  icons: {
+    icon: "/favicon.ico", // ✅ favicon path
+    shortcut: "/favicon.ico", // ✅ Add this line for Safari & old browsers
+  },
 }
 
 export default function RootLayout({
@@ -19,8 +23,11 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-   <html lang="en">
-      {/* THIS LINE FIXES IT */}
+    <html lang="en">
+      <head>
+        {/* ✅ Explicit link tag ensures favicon loads even in dev mode */}
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+      </head>
       <body className="font-sans antialiased" suppressHydrationWarning>
         {children}
         <Analytics />
